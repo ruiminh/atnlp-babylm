@@ -64,13 +64,19 @@ class MultiHeadAttention(nn.Module):
 class TransformerBlock(nn.Module):
     def __init__(self, emb_dim, num_heads, dropout):
         super().__init__()
-
         # TODO
+        self.mha = MultiHeadAttention(emb_dim, num_heads, dropout)
+        self.ln1=nn.LayerNorm(emb_dim,eps=1e-5)
+        self.ln2=nn.LayerNorm(emb_dim,eps=1e-5)
+        self.ffn = nn.Sequential(nn.Linear(emb_dim,4*emb_dim),nn.GELU(approximate="tanh"),nn.Linear(4*emb_dim,emb_dim),nn.Dropout(dropout))
+
 
     def forward(self, x, mask=None):
+        # normalize inside each residual branch
         # TODO
-
-        return  # TODO
+        mid=x+self.mha(self.ln1(x),mask)
+        y=mid+self.ffn(self.ln2(mid))
+        return y
 
 
 def initialize_gpt2_weights(model):
