@@ -64,7 +64,7 @@ class MultiHeadAttention(nn.Module):
 class TransformerBlock(nn.Module):
     def __init__(self, emb_dim, num_heads, dropout):
         super().__init__()
-        # TODO
+
         self.mha = MultiHeadAttention(emb_dim, num_heads, dropout)
         self.ln1=nn.LayerNorm(emb_dim,eps=1e-5)
         self.ln2=nn.LayerNorm(emb_dim,eps=1e-5)
@@ -73,7 +73,7 @@ class TransformerBlock(nn.Module):
 
     def forward(self, x, mask=None):
         # normalize inside each residual branch
-        # TODO
+    
         mid=x+self.mha(self.ln1(x),mask)
         y=mid+self.ffn(self.ln2(mid))
         return y
@@ -102,17 +102,53 @@ class GPT2(nn.Module):
     def __init__(
         self,
         vocab_size,
-        emb_dim=768,
-        num_layers=12,
-        num_heads=12,
-        dropout=0.1,
-        max_len=1024,
+        emb_dim,
+        num_layers,
+        num_heads,
+        dropout,
+        max_len,
     ):
         super().__init__()
 
-        # TODO
+        self.max_len = max_len
+
+        # Embedding layers for tokens and positions
+        self.token_embedding = nn.Embedding(vocab_size, emb_dim)
+        self.position_embedding = nn.Embedding(max_len, emb_dim)
+        # Dropout layer for embeddings
+        self.embedding_dropout = nn.Dropout(dropout)
+        # Create a list of Transformer blocks
+        self.layers = nn.ModuleList(
+            [TransformerBlock(emb_dim, num_heads, dropout) for _ in range(num_layers)]
+        )
+        # Final layer normalization
+        self.final_layer_norm = nn.LayerNorm(emb_dim, eps=1e-5)
+        #a linear output layer which maps the embedding dimension back to the vocabulary size, without a bias
+        self.lm_head = nn.Linear(emb_dim, vocab_size, bias=False)
+
+        # GPT-style language models commonly share the input and output token
+        # embeddings, reducing parameters while keeping one vocabulary space.
+        
+        initialize_gpt2_weights(self)
+        self.lm_head.weight = self.token_embedding.weight
 
     def forward(self, x, mask=None):
-        # TODO
+       #create the input to the position embeddings by defining the index of each token in the sequence
+        _, seq_len = x.shape
+        assert seq_len <= self.max_len, f"Sequence length {seq_len} exceeds maximum length {self.max_len}"
 
-        return  # TODO
+        positions = torch.arange(seq_len, device=x.device).unsqueeze(0)
+        #run input through the token embeddings, the above created positions are run through the position embeddings, and both results are summed up
+        hidden = self.token_embedding(x) + self.position_embedding(positions)
+
+        #Apply dropout to the summed up result
+        hidden = self.embedding_dropout(hidden)
+
+        #loop through all layers by passing the previous output as input through the next layer, together with the padding mask
+
+        for layer in self.layers:
+            hidden = layer(hidden, mask)
+        #Run the last output through the final layer norm and the linear output layer
+        hidden = self.final_layer_norm(hidden)
+        # Return the logits, which have dimensions (batch_size, seq_len, vocab_size)
+        return self.lm_head(hidden)
