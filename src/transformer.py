@@ -102,11 +102,11 @@ class GPT2(nn.Module):
     def __init__(
         self,
         vocab_size,
-        emb_dim,
-        num_layers,
-        num_heads,
-        dropout,
-        max_len,
+        emb_dim = 768,
+        num_layers = 12,
+        num_heads = 12,
+        dropout = 0.1,
+        max_len = 1024,
     ):
         super().__init__()
 
