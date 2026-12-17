@@ -1,0 +1,19 @@
+{
+  "accuracy": {
+    "anaphor agreement": 78.7,
+    "argument structure": 60.48571428571429,
+    "binding": 64.35714285714286,
+    "control raising": 59.76,
+    "determiner noun agreement": 66.2375,
+    "ellipsis": 35.2,
+    "filler gap dependency": 65.28571428571429,
+    "irregular forms": 87.1,
+    "island effects": 38.7875,
+    "npi licensing": 54.57142857142857,
+    "quantifiers": 55.425,
+    "s-selection": 62.5,
+    "subject verb agreement": 54.18333333333333
+  },
+  "mean": 60.19948717948717,
+  "n_pairs": 67000
+}

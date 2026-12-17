@@ -1,0 +1,46 @@
+# 本文件放在项目总目录 (src 的上一层)
+# 下面的规则对所有子文件夹生效, 包括 src/
+
+# ---------- 项目数据与产物 ----------
+# src/cache/: 分词器和 token 缓存, 由 data.py 自动生成
+cache/
+
+# src/blimp/: BLiMP 数据集, 从 https://github.com/alexwarstadt/blimp 获取
+blimp/
+
+# 模型权重、检查点和预处理样本
+# (src/runs/model_epoch*.pt, src/runs/last.pt, src/BabyLM_samples_*.pt, src/babyLM_epoch*.pt)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# src/runs/ 中的 log.json、blimp_epoch*.json 和 *.png 体积小, 默认保留在仓库里
+# 如果想忽略整个 runs 文件夹, 取消下一行的注释
+# runs/
+
+# data.ipynb 生成的文件
+BabyLM_tokenizer.json
+training_loss.pkl
+validation_loss.pkl
+line.png
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+
+# ---------- 密钥与本地配置 ----------
+# 例如存放 HF_TOKEN 的 .env
+.env
+
+# ---------- 编辑器与系统 ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
