@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BabyLM chat</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --desk: #e6ecf3;
+    --paper: #fdfeff;
+    --rule-line: #c8d7eb;
+    --margin-line: #dc8790;
+    --ink: #1d2b4f;
+    --pencil: #535860;
+    --muted: #7a8494;
+    --button: #1d2b4f;
+    --button-text: #fdfeff;
+    --rule: 2rem;
+    --margin: 5.5rem;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --desk: #11151b;
+      --paper: #1a2029;
+      --rule-line: #2b3646;
+      --margin-line: #74424a;
+      --ink: #c7d5f3;
+      --pencil: #a2a9b4;
+      --muted: #7d8796;
+      --button: #c7d5f3;
+      --button-text: #1a2029;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--desk);
+    color: var(--pencil);
+    font: 15px/1.5 var(--sans);
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* ---- header */
+  header {
+    display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+    padding: 0.9rem 1.5rem 0.7rem;
+  }
+  header h1 { margin: 0; font: 600 1.05rem/1.2 var(--sans); color: var(--ink); }
+  #model-info { color: var(--muted); font-size: 0.85rem; flex: 1; min-width: 12rem; }
+  .text-button {
+    background: none; border: 0; padding: 0.2rem 0.1rem; cursor: pointer;
+    color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--rule-line);
+  }
+  .text-button:hover { text-decoration-color: currentColor; }
+  .text-button:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+
+  /* ---- layout */
+  .workspace {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem;
+    padding: 0 1.5rem 1.5rem; min-height: 0;
+  }
+  .page {
+    display: grid; grid-template-rows: 1fr auto; min-height: 0;
+    width: 100%; max-width: 52rem; justify-self: center;
+    background-color: var(--paper);
+    box-shadow: 0 1px 0 var(--rule-line), 0 0 0 1px var(--rule-line);
+    /* the exercise-book ruling: one blue line per text line, one red margin line */
+    --ruling:
+      linear-gradient(to right, transparent calc(var(--margin) - 1px), var(--margin-line) calc(var(--margin) - 1px),
+                      var(--margin-line) var(--margin), transparent var(--margin)),
+      linear-gradient(to bottom, transparent calc(var(--rule) - 1px), var(--rule-line) calc(var(--rule) - 1px));
+  }
+  #transcript {
+    overflow-y: auto; min-height: 0;
+    padding: var(--rule) 0 0;
+    background-image: var(--ruling);
+    background-size: 100% 100%, 100% var(--rule);
+    background-attachment: local;
+  }
+
+  /* ---- transcript lines */
+  .line {
+    display: grid; grid-template-columns: var(--margin) minmax(0, 1fr);
+    line-height: var(--rule);
+  }
+  .who {
+    text-align: right; padding-right: 0.8rem;
+    font-size: 0.8rem; color: var(--muted);
+  }
+  .said {
+    padding: 0 1.5rem 0 1rem;
+    font: 1.125rem/var(--rule) var(--serif);
+    overflow-wrap: anywhere;
+  }
+  .line.user .said { color: var(--pencil); }
+  .line.model .said { color: var(--ink); }
+  .line.model .who { color: var(--ink); }
+  .eol {
+    margin-left: 0.35rem; font-family: var(--sans); font-size: 0.85rem;
+    color: var(--muted); cursor: help;
+  }
+  .empty { color: var(--muted); font-style: italic; }
+  .line.note .said, .line.hint .said { font: 0.88rem/var(--rule) var(--sans); color: var(--muted); }
+  .line.note.error .said { color: #b4414c; }
+  @media (prefers-color-scheme: dark) { .line.note.error .said { color: #e58b94; } }
+  .caret {
+    display: inline-block; width: 2px; height: 1.05em; margin-left: 2px;
+    vertical-align: -0.15em; background: var(--ink);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+
+  /* ---- composer: the next line on the same page */
+  form.composer {
+    display: grid; grid-template-columns: var(--margin) minmax(0, 1fr) auto;
+    align-items: start;
+    padding-bottom: var(--rule);
+    background-image: var(--ruling);
+    background-size: 100% 100%, 100% var(--rule);
+    border-top: 1px solid var(--rule-line);
+  }
+  form.composer label { line-height: var(--rule); }
+  #input {
+    display: block; width: 100%; resize: none; border: 0; outline: none;
+    background: transparent; color: var(--pencil);
+    padding: 0 0.5rem 0 1rem; margin: 0;
+    font: 1.125rem/var(--rule) var(--serif);
+    max-height: calc(var(--rule) * 6);
+  }
+  #input::placeholder { color: var(--muted); }
+  form.composer:focus-within { box-shadow: inset 3px 0 0 var(--ink); }
+  .actions { display: flex; align-items: center; gap: 0.75rem; padding: 0.2rem 1rem 0 0.5rem; }
+  .primary {
+    border: 0; border-radius: 3px; cursor: pointer;
+    background: var(--button); color: var(--button-text);
+    padding: 0.3rem 1rem; line-height: 1.5;
+  }
+  .primary:disabled { opacity: 0.45; cursor: default; }
+
+  /* ---- settings */
+  #settings {
+    width: 17rem; align-self: start; max-height: 100%; overflow-y: auto;
+    padding: 0.25rem 0 1rem;
+  }
+  #settings[hidden] { display: none; }
+  .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.75rem; }
+  #settings h2 { margin: 0; font: 600 0.95rem/1.3 var(--sans); color: var(--ink); }
+  #close-settings { display: none; }
+  .field .check + p { margin: 0.35rem 0 0 1.5rem; }
+  .field { margin-bottom: 1.1rem; }
+  .field-head { display: flex; justify-content: space-between; gap: 0.5rem; }
+  .field-head label { color: var(--ink); }
+  .field output { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .field input[type=range] { width: 100%; margin: 0.35rem 0 0.15rem; accent-color: var(--ink); }
+  .field p { margin: 0; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .check { display: flex; gap: 0.5rem; align-items: baseline; color: var(--ink); }
+  .check input { accent-color: var(--ink); }
+  #primer-lines { margin: 0.35rem 0 0 1.5rem; padding: 0; list-style: none; font: 0.85rem/1.45 var(--serif); color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); padding: 0 0.75rem 0.75rem; }
+    #settings {
+      position: fixed; inset: 0 0 0 auto; z-index: 5; width: min(20rem, 90vw); max-height: none;
+      padding: 1rem 1.25rem; background: var(--desk); box-shadow: -1px 0 0 var(--rule-line);
+    }
+    #close-settings { display: inline; }
+    header { padding: 0.75rem 0.75rem 0.6rem; }
+  }
+  @media (max-width: 560px) {
+    :root { --margin: 3.75rem; }
+    .said { padding-right: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>BabyLM chat</h1>
+  <span id="model-info">Connecting to the model…</span>
+  <button type="button" class="text-button" id="new-chat">New conversation</button>
+  <button type="button" class="text-button" id="toggle-settings" aria-controls="settings" aria-expanded="true">Settings</button>
+</header>
+
+<div class="workspace">
+  <main class="page">
+    <div id="transcript" role="log" aria-live="polite" aria-label="Conversation"></div>
+    <form class="composer" id="composer">
+      <label class="who" for="input">You</label>
+      <textarea id="input" rows="1" placeholder="Write a line" autocomplete="off"></textarea>
+      <div class="actions">
+        <button type="button" class="text-button" id="retry" hidden>Try again</button>
+        <button type="submit" class="primary" id="send">Send</button>
+      </div>
+    </form>
+  </main>
+
+  <aside id="settings" aria-label="Sampling settings">
+    <div class="panel-head">
+      <h2>Sampling</h2>
+      <button type="button" class="text-button" id="close-settings">Done</button>
+    </div>
+    <div id="fields"></div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="primer"> Start with example lines</label>
+      <p>These lines go before the conversation, so the model sees that each line answers the one before.</p>
+      <ul id="primer-lines"></ul>
+    </div>
+    <button type="button" class="text-button" id="reset-settings">Reset to defaults</button>
+  </aside>
+</div>
+
+<script>
+"use strict";
+const STORE = "babylm-chat-v1";
+const FIELDS = [
+  { key: "temperature", label: "Temperature", min: 0, max: 2, step: 0.05,
+    hint: "Higher gives more varied lines. 0 always picks the most likely token." },
+  { key: "top_k", label: "Top-k", min: 0, max: 200, step: 1,
+    hint: "Sample only from the k most likely tokens. 0 turns this off." },
+  { key: "top_p", label: "Top-p", min: 0.05, max: 1, step: 0.01,
+    hint: "Sample only from the most likely tokens that together reach probability p. 1 turns this off." },
+  { key: "repetition_penalty", label: "Repetition penalty", min: 1, max: 2, step: 0.05,
+    hint: "Makes words already in the conversation less likely. 1 turns this off." },
+  { key: "max_new_tokens", label: "Longest reply", min: 5, max: 200, step: 1, unit: " tokens",
+    hint: "The reply is cut off here if the model has not ended the line by then." },
+];
+
+const $ = (id) => document.getElementById(id);
+const transcript = $("transcript"), input = $("input"), sendBtn = $("send"), retryBtn = $("retry");
+let state = { turns: [], settings: {} };   // turns: {role: "user"|"model"|"note", text, meta}
+const narrow = window.matchMedia("(max-width: 900px)");
+let defaults = {}, maxLen = 256, busy = false, controller = null, liveNode = null;
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.turns)) state = s; } catch (e) {}
+  state.turns = state.turns.filter((t) => !(t.meta && t.meta.streaming));
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+}
+
+// ---------------------------------------------------------------- transcript
+
+function lineEl(kind, who, text) {
+  const row = document.createElement("div");
+  row.className = "line " + kind;
+  const w = document.createElement("div"); w.className = "who"; w.textContent = who;
+  const s = document.createElement("div"); s.className = "said";
+  if (text !== undefined) s.textContent = text;
+  row.append(w, s);
+  return row;
+}
+
+function endMark(meta) {
+  const m = document.createElement("span");
+  m.className = "eol";
+  const n = meta.tokens != null ? ` (${meta.tokens} tokens)` : "";
+  if (meta.stop === "eos" || meta.stop === "newline") {
+    m.textContent = "⏎"; m.title = "The model ended the line itself" + n;
+  } else if (meta.stop === "length") {
+    m.textContent = "…"; m.title = "Cut off at the longest-reply limit" + n;
+  } else {
+    m.textContent = "…"; m.title = "You stopped this reply";
+  }
+  return m;
+}
+
+function render() {
+  transcript.replaceChildren();
+  liveNode = null;
+  if (!state.turns.length) {
+    transcript.append(
+      lineEl("hint", "", "Write the first line below. The model answers with the line it thinks comes next."),
+      lineEl("hint", "", "It was only pre-trained on BabyLM text, so it continues the talk rather than following instructions."),
+    );
+  }
+  const lastModel = state.turns.map((t) => t.role).lastIndexOf("model");
+  state.turns.forEach((t, i) => {
+    if (t.role === "note") {
+      const row = lineEl("note" + (t.error ? " error" : ""), "", t.text);
+      transcript.append(row);
+      return;
+    }
+    const row = lineEl(t.role, t.role === "user" ? "You" : "Model");
+    const said = row.querySelector(".said");
+    const meta = t.meta || {};
+    if (meta.streaming) {
+      const span = document.createElement("span");
+      span.textContent = t.text;
+      const caret = document.createElement("span"); caret.className = "caret";
+      said.append(span, caret);
+      liveNode = span;
+    } else if (t.role === "model" && !t.text) {
+      const e = document.createElement("span"); e.className = "empty"; e.textContent = "(empty line)";
+      said.append(e, endMark(meta));
+    } else {
+      said.textContent = t.text;
+      if (t.role === "model") said.append(endMark(meta));
+    }
+    transcript.append(row);
+    if (i === lastModel && meta.dropped) {
+      transcript.append(lineEl("note", "", `The ${meta.dropped} oldest lines no longer fit in the ${maxLen}-token context, so the model did not see them.`));
+    }
+  });
+  transcript.scrollTop = transcript.scrollHeight;
+  updateButtons();
+}
+
+function updateButtons() {
+  sendBtn.textContent = busy ? "Stop" : "Send";
+  sendBtn.disabled = !busy && !input.value.trim();
+  const last = state.turns[state.turns.length - 1];
+  retryBtn.hidden = busy || !last || last.role !== "model";
+  $("new-chat").disabled = busy || !state.turns.length;
+}
+
+// ---------------------------------------------------------------- talking to the server
+
+async function generate(turn) {
+  busy = true;
+  controller = new AbortController();
+  const history = state.turns.filter((t) => t.role !== "note" && t !== turn).map((t) => t.text);
+  turn.meta = { streaming: true };
+  render();
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ turns: history, params: state.settings }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      let msg = `The server answered with error ${res.status}.`;
+      try { msg = (await res.json()).error || msg; } catch (e) {}
+      throw new Error(msg);
+    }
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const msg = JSON.parse(buf.slice(0, nl));
+        buf = buf.slice(nl + 1);
+        if (msg.error) throw new Error(msg.error);
+        if (msg.delta) {
+          turn.text += msg.delta;
+          if (liveNode) liveNode.textContent = turn.text;
+          transcript.scrollTop = transcript.scrollHeight;
+        }
+        if (msg.done) {
+          turn.text = msg.reply;
+          turn.meta = { stop: msg.stop, tokens: msg.new_tokens, dropped: msg.dropped_turns };
+        }
+      }
+    }
+    if (turn.meta.streaming) throw new Error("The reply ended early. Check the terminal running web_chat.py.");
+  } catch (err) {
+    if (err.name === "AbortError") {
+      turn.text = turn.text.trim();
+      turn.meta = { stop: "stopped" };
+    } else {
+      const text = err instanceof TypeError
+        ? "Could not reach the model. Check that web_chat.py is still running, then try again."
+        : err.message;
+      state.turns.splice(state.turns.indexOf(turn), 1);
+      state.turns.push({ role: "note", text, error: true });
+    }
+  } finally {
+    busy = false;
+    controller = null;
+    save();
+    render();
+    input.focus();
+  }
+}
+
+function send() {
+  const text = input.value.replace(/\s+/g, " ").trim();   // training lines never contain line breaks
+  if (!text || busy) return;
+  state.turns = state.turns.filter((t) => !t.error);
+  input.value = "";
+  autosize();
+  state.turns.push({ role: "user", text });
+  const turn = { role: "model", text: "" };
+  state.turns.push(turn);
+  generate(turn);
+}
+
+function retry() {
+  const last = state.turns[state.turns.length - 1];
+  if (busy || !last || last.role !== "model") return;
+  last.text = "";
+  generate(last);
+}
+
+// ---------------------------------------------------------------- settings
+
+function buildSettings() {
+  const box = $("fields");
+  box.replaceChildren();
+  for (const f of FIELDS) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    wrap.innerHTML = `<div class="field-head"><label for="f-${f.key}"></label><output for="f-${f.key}"></output></div>
+      <input type="range" id="f-${f.key}" min="${f.min}" max="${f.max}" step="${f.step}"><p></p>`;
+    wrap.querySelector("label").textContent = f.label;
+    wrap.querySelector("p").textContent = f.hint;
+    const range = wrap.querySelector("input"), out = wrap.querySelector("output");
+    const show = () => { out.textContent = range.value + (f.unit || ""); };
+    range.value = state.settings[f.key];
+    show();
+    range.addEventListener("input", () => {
+      state.settings[f.key] = Number(range.value);
+      show();
+      save();
+    });
+    box.append(wrap);
+  }
+  $("primer").checked = !!state.settings.primer;
+}
+
+$("primer").addEventListener("change", (e) => { state.settings.primer = e.target.checked; save(); });
+$("reset-settings").addEventListener("click", () => { state.settings = { ...defaults }; save(); buildSettings(); });
+
+function toggleSettings(open) {
+  const panel = $("settings");
+  panel.hidden = !open;
+  $("toggle-settings").setAttribute("aria-expanded", String(open));
+}
+$("toggle-settings").addEventListener("click", () => toggleSettings($("settings").hidden));
+$("close-settings").addEventListener("click", () => { toggleSettings(false); $("toggle-settings").focus(); });
+
+// ---------------------------------------------------------------- input
+
+function autosize() {
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + "px";
+}
+input.addEventListener("input", () => { autosize(); updateButtons(); });
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    send();
+  }
+});
+$("composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (busy) controller && controller.abort();
+  else send();
+});
+retryBtn.addEventListener("click", retry);
+$("new-chat").addEventListener("click", () => {
+  if (busy) return;
+  state.turns = [];
+  save();
+  render();
+  input.focus();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (busy && controller) controller.abort();
+  else if (narrow.matches && !$("settings").hidden) toggleSettings(false);
+});
+
+// ---------------------------------------------------------------- start
+
+async function init() {
+  load();
+  if (narrow.matches) toggleSettings(false);
+  try {
+    const info = await (await fetch("/api/info")).json();
+    const m = info.model;
+    defaults = info.defaults;
+    maxLen = m.max_len;
+    $("model-info").textContent =
+      `${m.checkpoint}, ${m.num_layers} layers, ${m.emb_dim} wide, ${m.num_heads} heads, ` +
+      `${m.max_len}-token context, running on ${m.device}`;
+    const list = $("primer-lines");
+    list.replaceChildren(...info.primer.map((l) => Object.assign(document.createElement("li"), { textContent: l })));
+  } catch (e) {
+    $("model-info").textContent = "Could not reach the model. Start it with: python web_chat.py";
+  }
+  state.settings = { ...defaults, ...state.settings };
+  buildSettings();
+  render();
+  input.focus();
+}
+init();
+</script>
+</body>
+</html>
