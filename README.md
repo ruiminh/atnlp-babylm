@@ -181,8 +181,12 @@ for each checkpoint (with the 50% chance level and the mean) and a chart compari
 
 ## Implementation details
 
-**Tokenizer.** Byte-level BPE trained from scratch with the Hugging Face `tokenizers` library on the
-training data. Special tokens: `<pad>` (id 0) and `<|endoftext|>` (EOS, id 1).
+**Model.** A GPT-2 style decoder with pre-layer normalization (`transformer.py`). As in GPT-2, the
+output layer shares its weight matrix with the token embedding (weight tying).
+
+**Tokenizer.** Byte-level BPE (vocabulary 8000) trained from scratch with the Hugging Face
+`tokenizers` library on all lines of the BabyLM training set, including the text that later forms the
+validation segments. Special tokens: `<pad>` (id 0) and `<|endoftext|>` (EOS, id 1).
 
 **Using all sequences.** Every non-empty line is encoded and followed by an EOS token. All lines are
 concatenated in their original order into one token stream, which is cut into windows of 256 tokens
@@ -208,12 +212,24 @@ Accuracy is computed per `linguistics_term`; the reported mean is the average ov
 
 ## Results
 
-BLiMP mean accuracy over the 13 linguistic terms (reference values from the assignment in brackets):
+Our model has 16.8M parameters. Reference values from the assignment are in brackets.
+
+**Experiment 1:** validation loss
+
+| Checkpoint | Validation loss |
+|---|---|
+| Before training | 9.05 |
+| After 1 epoch (2,004 steps) | 3.53 (3.60) |
+| After 10 epochs (20,040 steps) | 2.87 (2.86) |
+
+Before training, the loss is close to ln(8000) ≈ 8.99, the value for random guessing over 8,000 tokens.
+
+**Experiment 2:** BLiMP mean accuracy over the 13 linguistic terms
 
 | Checkpoint | Mean accuracy |
 |---|---|
-| After 1 epoch | 60.2% (58.7%) |
-| After 10 epochs | 67.6% (68.2%) |
+| After 1 epoch | 58.9% (58.7%) |
+| After 10 epochs | 67.0% (68.2%) |
 
 The loss curves and the per-term BLiMP charts are in `runs/`.
 
