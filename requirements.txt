@@ -1,15 +1,18 @@
-# 核心依赖: data.py / train.py / transformer.py / blimp_eval.py
-# GPU 用户: 请先按 https://pytorch.org/get-started/locally/ 安装与 CUDA 版本匹配的 torch,
-# 再执行 pip install -r requirements.txt
+# Default installation: CPU, Apple Silicon (MPS), and Linux with an NVIDIA GPU
+#     pip install -r requirements.txt
+# Windows with an NVIDIA GPU: use requirements-gpu.txt instead
+# (on Windows, the default torch package from PyPI is CPU-only)
+
+# core: data.py / train.py / transformer.py / blimp_eval.py
 torch>=2.6
 numpy>=2.1
 datasets>=3.2
 tokenizers>=0.21
 
-# 绘图: plot_blimp.py / data.ipynb
+# plotting: plot_loss.py / plot_blimp.py / data.ipynb
 matplotlib>=3.9.2
 
-# 仅 data.ipynb 需要
+# only needed for data.ipynb
 transformers>=4.48
 tqdm>=4.66
 ipykernel>=6.29

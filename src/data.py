@@ -4,7 +4,8 @@ import os
 import numpy as np
 import torch
 from datasets import load_dataset
-from tokenizers import ByteLevelBPETokenizer, Tokenizer
+from tokenizers import Tokenizer
+from tokenizers.implementations import ByteLevelBPETokenizer
 from torch.utils.data import DataLoader, Dataset, random_split
 
 DATASET_NAME = "BabyLM-community/BabyLM-2026-Strict-Small"

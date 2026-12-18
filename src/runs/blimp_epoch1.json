@@ -1,19 +1,19 @@
 {
   "accuracy": {
-    "anaphor agreement": 78.7,
-    "argument structure": 60.48571428571429,
-    "binding": 64.35714285714286,
-    "control raising": 59.76,
-    "determiner noun agreement": 66.2375,
-    "ellipsis": 35.2,
-    "filler gap dependency": 65.28571428571429,
-    "irregular forms": 87.1,
-    "island effects": 38.7875,
-    "npi licensing": 54.57142857142857,
-    "quantifiers": 55.425,
-    "s-selection": 62.5,
-    "subject verb agreement": 54.18333333333333
+    "anaphor agreement": 67.3,
+    "argument structure": 59.8,
+    "binding": 63.142857142857146,
+    "control raising": 60.44,
+    "determiner noun agreement": 67.6625,
+    "ellipsis": 38.45,
+    "filler gap dependency": 63.72857142857143,
+    "irregular forms": 85.4,
+    "island effects": 38.1,
+    "npi licensing": 53.74285714285714,
+    "quantifiers": 54.625,
+    "s-selection": 60.75,
+    "subject verb agreement": 52.36666666666667
   },
-  "mean": 60.19948717948717,
+  "mean": 58.885265567765565,
   "n_pairs": 67000
 }

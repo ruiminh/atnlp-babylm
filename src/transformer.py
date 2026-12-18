@@ -144,6 +144,10 @@ class GPT2(nn.Module):
 
         initialize_gpt2_weights(self)
 
+        # weight tying: the output layer uses the token embedding matrix as its weight,
+        # so both layers share one parameter (shape vocab_size x emb_dim) and update together
+        self.linear.weight = self.embedding1.weight
+
     def forward(self, x, mask=None):
         _, seq_len = x.shape
 

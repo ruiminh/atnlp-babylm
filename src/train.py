@@ -7,7 +7,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from src.data import IGNORE_INDEX, build_dataloaders
+from data import IGNORE_INDEX, build_dataloaders
 from transformer import GPT2
 
 # hyperparameters (assignment)

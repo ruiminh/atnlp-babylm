@@ -1,0 +1,13 @@
+# NVIDIA GPU on Windows or Linux:
+#     pip install -r requirements-gpu.txt
+# Installs the CUDA 12.8 build of PyTorch from download.pytorch.org,
+# then everything listed in requirements.txt.
+#
+# Only the NVIDIA driver is needed, not the CUDA Toolkit. Run `nvidia-smi`:
+# "CUDA Version" should be 12.8 or higher, otherwise update the driver.
+# GTX 10 series or older GPU: replace cu128 with cu126 in both lines below.
+
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.9.1+cu128
+
+-r requirements.txt
